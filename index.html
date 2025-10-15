@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Campus Nexus Chat</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background: #f7f9fc;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+
+    /* --- HEADER --- */
+    .chat-header {
+      background: #004aad;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo {
+      width: 28px;
+      height: 28px;
+    }
+
+    .chat-title {
+      font-weight: 600;
+      font-size: 1.05rem;
+      letter-spacing: 0.3px;
+    }
+
+    .clear-btn {
+      background: rgba(255,255,255,0.15);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .clear-btn:hover {
+      background: rgba(255,255,255,0.25);
+    }
+    .chat-container {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      max-width: 600px;
+      margin: auto;
+      border: 1px solid #e5e7eb;
+      background: #fff;
+    }
+
+    .messages {
+      flex: 1;
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .message {
+      max-width: 75%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.4;
+      word-wrap: break-word;
+      position: relative;
+    }
+
+    .message.sent {
+      align-self: flex-end;
+      background: #2563eb;
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message.received {
+      align-self: flex-start;
+      background: #e5e7eb;
+      color: #111827;
+      border-bottom-left-radius: 4px;
+    }
+
+    .message.file {
+      font-style: italic;
+      background: #f3f4f6;
+      color: #374151;
+    }
+
+    .message img {
+      max-width: 180px;
+      max-height: 180px;
+      border-radius: 12px;
+      display: block;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+
+    .message img:hover {
+      transform: scale(1.02);
+    }
+
+    /* Typing indicator */
+    .typing {
+      align-self: flex-start;
+      background: #e5e7eb;
+      color: #555;
+      border-bottom-left-radius: 4px;
+      font-style: italic;
+      opacity: 0.8;
+    }
+
+    .chat-input {
+      display: flex;
+      align-items: center;
+      padding: 8px;
+      border-top: 1px solid #e5e7eb;
+      background: #fff;
+    }
+
+    .chat-input input[type="text"] {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 20px;
+      outline: none;
+      font-size: 14px;
+      margin: 0 8px;
+    }
+
+    .chat-input button {
+      background: #2563eb;
+      border: none;
+      color: white;
+      padding: 10px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s ease;
+    }
+
+    .chat-input button:hover {
+      background: #1e40af;
+    }
+
+    .chat-input button svg {
+      width: 18px;
+      height: 18px;
+      fill: white;
+    }
+
+    .attach-btn {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .attach-btn svg {
+      width: 20px;
+      height: 20px;
+      fill: #6b7280;
+      transition: fill 0.2s ease;
+    }
+
+    .attach-btn:hover svg {
+      fill: #111827;
+    }
+
+    .messages::-webkit-scrollbar {
+      width: 4px;
+    }
+    .messages::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+
+    /* Image Viewer Overlay */
+    .image-viewer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      visibility: hidden;
+      opacity: 0;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+      z-index: 1000;
+    }
+
+    .image-viewer.active {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    .image-viewer img {
+      max-width: 95%;
+      max-height: 95%;
+      border-radius: 12px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.6);
+      touch-action: none; /* helpful for mobile gestures if you add zoom later */
+      transition: transform 0.25s ease;
+    }
+
+    .image-viewer .close-btn {
+      position: absolute;
+      top: 18px;
+      right: 24px;
+      font-size: 30px;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+      line-height: 1;
+      user-select: none;
+    }
+
+    /* small helper for zoom toggle (double-tap/click) */
+    .image-viewer img.zoomed {
+      transform: scale(1.15);
+    }
+
+    /* Context menu */
+    .msg-menu {
+      position: fixed;
+      background: white;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+      border-radius: 8px;
+      padding: 6px;
+      z-index: 2000;
+      display: none;
+      min-width: 120px;
+      font-size: 14px;
+    }
+
+    .msg-menu button {
+      background: transparent;
+      border: none;
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      cursor: pointer;
+      border-radius: 6px;
+    }
+
+    .msg-menu button:hover {
+      background: #f3f4f6;
+    }
+
+    /* Inline edit input */
+    .edit-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .edit-row input[type="text"] {
+      flex: 1;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      font-size: 14px;
+    }
+
+    .edit-row button {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+    }
+
+    .edit-save {
+      background: #10b981;
+      color: white;
+    }
+
+    .edit-cancel {
+      background: #ef4444;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  
+  <!-- 🧠 HEADER BAR -->
+  <header class="chat-header">
+    <div class="header-left">
+      <!-- Campus Nexus "N" SVG Logo -->
+      <svg class="logo" viewBox="0 0 100 100" fill="white" xmlns="http://www.w3.org/2000/svg">
+        <rect width="100" height="100" rx="20" fill="white" opacity="0.1"/>
+        <text x="30" y="70" font-size="60" font-weight="700" fill="white" font-family="Inter">N</text>
+      </svg>
+      <span class="chat-title">Campus Nexus Assistant</span>
+    </div>
+    <button class="clear-btn" id="clearChatBtn">Clear Chat</button>
+  </header>
+
+
+  <div class="chat-container">
+    <div class="messages" id="messages">
+    </div>
+
+    <div class="chat-input">
+      <!-- accept images + common docs; change as needed -->
+      <input type="file" id="fileInput" style="display: none;" accept="image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"/>
+
+      <button class="attach-btn" id="attachBtn" title="Attach file">
+        <!-- Paperclip Icon -->
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+          <path d="M16.5 6.5L7 16c-1.5 1.5-1.5 4 0 5.5s4 1.5 5.5 0l9-9c2-2 2-5.1 0-7.1s-5.1-2-7.1 0l-8.2 8.2"/>
+        </svg>
+      </button>
+
+      <input type="text" id="messageInput" placeholder="Type a message...">
+
+      <button id="sendBtn" title="Send">
+        <!-- Paper Plane Icon -->
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+          <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Image Viewer Overlay -->
+  <div class="image-viewer" id="imageViewer" aria-hidden="true">
+    <span class="close-btn" id="closeViewer" aria-label="Close">&times;</span>
+    <img id="viewerImg" src="" alt="Preview">
+  </div>
+
+  <!-- Message context menu -->
+  <div class="msg-menu" id="msgMenu" role="menu" aria-hidden="true">
+    <button id="menuEdit">Edit</button>
+    <button id="menuDelete">Delete</button>
+  </div>
+<script>
+  // -----------------------
+  // Node References
+  // -----------------------
+  const sendBtn = document.getElementById("sendBtn");
+  const attachBtn = document.getElementById("attachBtn");
+  const fileInput = document.getElementById("fileInput");
+  const messageInput = document.getElementById("messageInput");
+  const messages = document.getElementById("messages");
+  const clearChatBtn = document.getElementById("clearChatBtn");
+
+  const imageViewer = document.getElementById("imageViewer");
+  const viewerImg = document.getElementById("viewerImg");
+  const closeViewer = document.getElementById("closeViewer");
+
+  const msgMenu = document.getElementById("msgMenu");
+  const menuEdit = document.getElementById("menuEdit");
+  const menuDelete = document.getElementById("menuDelete");
+
+  // -----------------------
+  // State
+  // -----------------------
+  const chatHistory = [
+    {
+      role: "system",
+      content:
+        "You are Campus Nexus Assistant — a helpful AI that guides students with study plans, university information, and test preparation. Be friendly and concise.",
+    },
+  ];
+
+  let menuTargetMessage = null;
+  let longPressTimer = null;
+  let touchStartX = 0;
+  let touchStartY = 0;
+  const LONG_PRESS_MS = 600;
+
+  // -----------------------
+  // Utilities
+  // -----------------------
+  function scrollToBottom() {
+    messages.scrollTo({ top: messages.scrollHeight, behavior: "smooth" });
+  }
+
+  function createMessageEl(text, type) {
+    const msg = document.createElement("div");
+    msg.classList.add("message", type === "user" ? "sent" : "received");
+    msg.textContent = text;
+    messages.appendChild(msg);
+    scrollToBottom();
+    return msg;
+  }
+
+  // -----------------------
+  // AI Chat Logic
+  // -----------------------
+  async function sendMessage() {
+    const content = messageInput.value.trim();
+    if (!content) return;
+
+    createMessageEl(content, "user");
+    chatHistory.push({ role: "user", content });
+    messageInput.value = "";
+
+    const thinking = createMessageEl("…thinking", "ai");
+
+    try {
+      const resp = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: chatHistory }),
+      });
+
+      const text = await resp.text();
+      thinking.remove();
+
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        createMessageEl("⚠️ Server returned invalid response. Check console.", "ai");
+        console.error("Invalid JSON:", text);
+        return;
+      }
+
+      if (data.reply) {
+        createMessageEl(data.reply, "ai");
+        chatHistory.push({ role: "assistant", content: data.reply });
+      } else {
+        createMessageEl("⚠️ No reply.", "ai");
+      }
+    } catch (err) {
+      thinking.remove();
+      createMessageEl("❌ Error: " + err.message, "ai");
+    }
+  }
+
+  // -----------------------
+  // Sending Messages
+  // -----------------------
+  sendBtn.addEventListener("click", sendMessage);
+  messageInput.addEventListener("keypress", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+
+  // -----------------------
+  // Clear Chat
+  // -----------------------
+  clearChatBtn.addEventListener("click", () => {
+    const confirmClear = confirm("Clear all chat messages?");
+    if (confirmClear) messages.innerHTML = "";
+  });
+
+  // -----------------------
+  // Attachments
+  // -----------------------
+  attachBtn.addEventListener("click", () => fileInput.click());
+
+  fileInput.addEventListener("change", (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+
+    const fileMsg = document.createElement("div");
+    fileMsg.classList.add("message", "sent");
+
+    if (file.type.startsWith("image/")) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = document.createElement("img");
+        img.src = reader.result;
+        img.alt = file.name || "Image";
+        img.addEventListener("click", () => openImageViewer(img.src));
+        fileMsg.appendChild(img);
+        messages.appendChild(fileMsg);
+        scrollToBottom();
+      };
+      reader.readAsDataURL(file);
+    } else {
+      fileMsg.classList.add("file");
+      fileMsg.textContent = `📎 ${file.name}`;
+      messages.appendChild(fileMsg);
+      scrollToBottom();
+    }
+
+    fileInput.value = "";
+  });
+
+  // -----------------------
+  // Image Viewer
+  // -----------------------
+  function openImageViewer(src) {
+    viewerImg.src = src;
+    imageViewer.classList.add("active");
+    viewerImg.classList.remove("zoomed");
+  }
+
+  function closeImageViewerFn() {
+    imageViewer.classList.remove("active");
+    setTimeout(() => (viewerImg.src = ""), 200);
+  }
+
+  closeViewer.addEventListener("click", closeImageViewerFn);
+  imageViewer.addEventListener("click", (e) => {
+    if (e.target === imageViewer) closeImageViewerFn();
+  });
+  viewerImg.addEventListener("click", (e) => {
+    e.stopPropagation();
+    viewerImg.classList.toggle("zoomed");
+  });
+
+  // -----------------------
+  // Context Menu
+  // -----------------------
+  function showMsgMenuFor(messageEl, x, y) {
+    if (!messageEl || !messageEl.classList.contains("sent")) return;
+    menuTargetMessage = messageEl;
+    const hasImage = !!messageEl.querySelector("img");
+    menuEdit.style.display = hasImage ? "none" : "block";
+
+    const menu = msgMenu;
+    menu.style.display = "block";
+    menu.style.opacity = "1";
+
+    const pad = 8;
+    const w = menu.offsetWidth || 140;
+    const h = menu.offsetHeight || 72;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    let left = x;
+    let top = y;
+
+    if (left + w + pad > vw) left = vw - w - pad;
+    if (top + h + pad > vh) top = vh - h - pad;
+    if (left < pad) left = pad;
+    if (top < pad) top = pad;
+
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
+  }
+
+  function hideMsgMenu() {
+    msgMenu.style.display = "none";
+    menuTargetMessage = null;
+  }
+
+  menuDelete.addEventListener("click", () => {
+    if (menuTargetMessage) {
+      menuTargetMessage.remove();
+      hideMsgMenu();
+    }
+  });
+
+  menuEdit.addEventListener("click", () => {
+    if (menuTargetMessage) {
+      hideMsgMenu();
+      startInlineEdit(menuTargetMessage);
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!msgMenu.contains(e.target)) hideMsgMenu();
+  });
+
+  messages.addEventListener("contextmenu", (e) => {
+    const msg = e.target.closest(".message");
+    if (msg && msg.classList.contains("sent")) {
+      e.preventDefault();
+      showMsgMenuFor(msg, e.clientX, e.clientY);
+    }
+  });
+
+  // -----------------------
+  // Long-press for Touch
+  // -----------------------
+  messages.addEventListener(
+    "touchstart",
+    (e) => {
+      if (e.touches.length > 1) return;
+      const touch = e.touches[0];
+      touchStartX = touch.clientX;
+      touchStartY = touch.clientY;
+      const target = e.target.closest(".message");
+      if (!target || !target.classList.contains("sent")) return;
+
+      longPressTimer = setTimeout(() => {
+        showMsgMenuFor(target, touchStartX, touchStartY);
+      }, LONG_PRESS_MS);
+    },
+    { passive: true }
+  );
+
+  messages.addEventListener(
+    "touchmove",
+    (e) => {
+      if (!longPressTimer) return;
+      const touch = e.touches[0];
+      if (
+        Math.abs(touch.clientX - touchStartX) > 10 ||
+        Math.abs(touch.clientY - touchStartY) > 10
+      ) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+    },
+    { passive: true }
+  );
+
+  ["touchend", "touchcancel"].forEach((event) =>
+    messages.addEventListener(event, () => {
+      if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+    })
+  );
+
+  // -----------------------
+  // Inline Editing
+  // -----------------------
+  function startInlineEdit(messageEl) {
+    const prevText = messageEl.textContent.trim();
+    messageEl.innerHTML = "";
+
+    const editRow = document.createElement("div");
+    editRow.className = "edit-row";
+
+    const input = document.createElement("input");
+    input.type = "text";
+    input.value = prevText;
+    editRow.appendChild(input);
+
+    const saveBtn = document.createElement("button");
+    saveBtn.className = "edit-save";
+    saveBtn.textContent = "Save";
+
+    const cancelBtn = document.createElement("button");
+    cancelBtn.className = "edit-cancel";
+    cancelBtn.textContent = "Cancel";
+
+    editRow.appendChild(saveBtn);
+    editRow.appendChild(cancelBtn);
+    messageEl.appendChild(editRow);
+
+    input.focus();
+
+    function finishSave() {
+      const newText = input.value.trim();
+      if (newText === "") {
+        messageEl.remove();
+        return;
+      }
+      messageEl.textContent = newText;
+    }
+
+    function cancelEdit() {
+      messageEl.textContent = prevText;
+    }
+
+    saveBtn.addEventListener("click", finishSave);
+    cancelBtn.addEventListener("click", cancelEdit);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") finishSave();
+      if (e.key === "Escape") cancelEdit();
+    });
+  }
+
+  window.addEventListener("resize", hideMsgMenu);
+  window.addEventListener("scroll", hideMsgMenu, true);
+</script>
+</body>
+</html>
